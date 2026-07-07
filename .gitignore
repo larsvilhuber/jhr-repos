@@ -1,0 +1,16 @@
+# Environment / secrets
+.env
+
+# R output data
+data/jhr_publications.rds
+data/jhr_publications.xlsx
+
+# renv library (restored from renv.lock, not committed)
+renv/library/
+renv/staging/
+renv/sandbox/
+
+# R session artifacts
+.Rhistory
+.RData
+.Ruserdata
