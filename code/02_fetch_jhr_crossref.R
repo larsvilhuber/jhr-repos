@@ -33,18 +33,23 @@ select_fields <- paste(
   collapse = ","
 )
 
-# ── Cursor-based pagination ────────────────────────────────────────────────────
+# ── Offset-based pagination ───────────────────────────────────────────────────
+# The journals/{issn}/works endpoint does not reliably advance its cursor past
+# 2000 results; offset pagination (max 10 000) is the correct approach here.
 
 message("Starting fetch from Crossref...")
 all_items <- list()
-cursor    <- "*"
+offset    <- 0L
+total     <- Inf   # updated after the first response
 page      <- 1L
 
 repeat {
+  if (offset >= total) break
+
   resp <- request(base_url) |>
     req_url_query(
       rows   = page_sz,
-      cursor = cursor,
+      offset = offset,
       select = select_fields,
       mailto = email
     ) |>
@@ -52,23 +57,21 @@ repeat {
     req_perform() |>
     resp_body_json()
 
+  total <- resp$message[["total-results"]]
   items <- resp$message$items
   if (length(items) == 0L) break
 
   all_items <- c(all_items, items)
-  message(sprintf("  Page %d: %d items fetched (running total: %d)",
-                  page, length(items), length(all_items)))
+  offset    <- offset + length(items)
+  message(sprintf("  Page %d: %d items fetched (running total: %d / %d)",
+                  page, length(items), length(all_items), total))
 
-  next_cursor <- resp$message[["next-cursor"]]
-  if (is.null(next_cursor) || identical(next_cursor, cursor)) break
-
-  cursor <- next_cursor
-  page   <- page + 1L
+  page <- page + 1L
   Sys.sleep(1)   # polite rate limiting between pages
 }
 
 message(sprintf("Fetch complete: %d total records across %d page(s).",
-                length(all_items), page))
+                length(all_items), page - 1L))
 
 # ── Parse items into a flat data frame ────────────────────────────────────────
 
@@ -76,11 +79,12 @@ parse_item <- function(item) {
   # title: Crossref returns an array; take first element
   title <- if (length(item$title) > 0L) item$title[[1L]] else NA_character_
 
-  # year: from issued.date-parts[[1]][1]
+  # year: from issued.date-parts[[1]][1]; drop issued afterwards to keep output clean
   year <- tryCatch({
     dp <- item$issued[["date-parts"]][[1L]]
     if (length(dp) > 0L) as.integer(dp[[1L]]) else NA_integer_
   }, error = function(e) NA_integer_)
+  item$issued <- NULL
 
   # authors: "Family Given; ..." (family may be absent for orgs / single names)
   authors <- if (length(item$author) > 0L) {

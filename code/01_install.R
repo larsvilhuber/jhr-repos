@@ -7,7 +7,7 @@
 # Activate renv even when R is started with --vanilla (no .Rprofile)
 if (file.exists("renv/activate.R")) source("renv/activate.R")
 
-required_pkgs <- c("dotenv", "httr2", "purrr", "dplyr", "writexl")
+required_pkgs <- c("dotenv", "httr2", "purrr", "dplyr", "writexl","jsonlite")
 
 missing_pkgs <- required_pkgs[
   !vapply(required_pkgs, requireNamespace, logical(1L), quietly = TRUE)
