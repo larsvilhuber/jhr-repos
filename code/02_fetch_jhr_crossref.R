@@ -1,10 +1,13 @@
-# fetch_jhr_crossref.R
+# 02_fetch_jhr_crossref.R
 # Pull all Journal of Human Resources publications from the Crossref API.
 # Outputs: data/jhr_publications.rds, data/jhr_publications.xlsx
 #
 # Before running:
 #   1. Edit .env and set CROSSREF_EMAIL=your@email.com
-#   2. renv::restore()  # install pinned packages from renv.lock
+#   2. Rscript 01_install.R   # install packages and snapshot renv.lock
+
+# Activate renv even when R is started with --vanilla (no .Rprofile)
+if (file.exists("renv/activate.R")) source("renv/activate.R")
 
 library(dotenv)   # load .env
 library(httr2)    # HTTP requests

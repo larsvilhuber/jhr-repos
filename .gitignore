@@ -14,3 +14,4 @@ renv/sandbox/
 .Rhistory
 .RData
 .Ruserdata
+code/*.Rout
